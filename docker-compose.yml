@@ -1,0 +1,44 @@
+# Local stack: PostgreSQL for storage, queue and LangGraph checkpoints, plus API and worker.
+# Create the development issuer first: uv run team-agent dev-issuer
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: teamagent
+      POSTGRES_PASSWORD: local-dev-only
+      POSTGRES_DB: team_agent
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U teamagent -d team_agent"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    command: ["serve-api", "--host", "0.0.0.0", "--port", "8000"]
+    env_file: .env.example
+    environment:
+      PTA_DATABASE_URL: postgresql://teamagent:local-dev-only@postgres:5432/team_agent
+      PTA_JWKS_PATH: /run/team-agent/jwks.json
+    volumes:
+      - ./.team-agent-dev/jwks.json:/run/team-agent/jwks.json:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: ["worker"]
+    env_file: .env.example
+    environment:
+      PTA_DATABASE_URL: postgresql://teamagent:local-dev-only@postgres:5432/team_agent
+      PTA_JWKS_PATH: /run/team-agent/jwks.json
+    volumes:
+      - ./.team-agent-dev/jwks.json:/run/team-agent/jwks.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy

@@ -1,0 +1,8 @@
+subscription_id = "00000000-0000-0000-0000-000000000000"
+project         = "teamagent"
+environment     = "dev"
+location        = "northeurope"
+jwt_issuer      = "https://issuer.example.com/team-agent"
+jwt_audience    = "persistent-team-agent"
+bot_id          = "team-agent-bot"
+jwks_json       = "{\"keys\":[]}"
